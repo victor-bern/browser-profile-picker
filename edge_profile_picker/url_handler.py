@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from edge_profile_picker.i18n import translate
+
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 MAX_URL_LENGTH = 32 * 1024
 
@@ -36,25 +38,25 @@ def _decode_idna_host(host: str) -> str:
 def parse_target_url(raw_url: str) -> TargetUrl:
     candidate = raw_url.strip()
     if not candidate:
-        raise InvalidUrlError("Nenhum endereço foi informado.")
+        raise InvalidUrlError(translate("url.empty"))
     if len(candidate) > MAX_URL_LENGTH:
-        raise InvalidUrlError("O endereço é longo demais.")
+        raise InvalidUrlError(translate("url.too_long"))
     if _has_control_characters(candidate):
-        raise InvalidUrlError("O endereço contém caracteres de controle.")
+        raise InvalidUrlError(translate("url.control_characters"))
 
     candidate = candidate.replace(" ", "%20")
     parts = urlsplit(candidate)
 
     if parts.scheme.lower() not in ALLOWED_SCHEMES:
-        raise InvalidUrlError("Somente endereços http:// e https:// são aceitos.")
+        raise InvalidUrlError(translate("url.scheme"))
 
     try:
         host = parts.hostname
         parts.port
     except ValueError as error:
-        raise InvalidUrlError("O endereço tem um host ou porta inválidos.") from error
+        raise InvalidUrlError(translate("url.bad_host_or_port")) from error
 
     if not host:
-        raise InvalidUrlError("O endereço não tem um host.")
+        raise InvalidUrlError(translate("url.no_host"))
 
     return TargetUrl(url=candidate, host=host, display_host=_decode_idna_host(host))

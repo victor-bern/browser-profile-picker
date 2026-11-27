@@ -4,6 +4,8 @@
 
 Seletor de perfil para navegadores baseados em Chromium (Microsoft Edge, Google Chrome, Chromium, Brave, Vivaldi, Thorium) no Linux/KDE Plasma. Ele se registra como navegador padrão para links `http` e `https`. Ao clicar em um link em qualquer aplicativo, abre uma janela pequena com as opções **Pessoal** e **Trabalho**, e o link é aberto no perfil escolhido. As janelas que já estão abertas não são alteradas.
 
+A interface e o instalador estão disponíveis em inglês, português (Brasil), espanhol, japonês, chinês (simplificado), coreano e russo (veja [Idiomas](#idiomas)).
+
 O projeto começou como seletor do Edge; por isso o pacote e os arquivos instalados ainda se chamam `edge-profile-picker`.
 
 ## Requisitos
@@ -83,7 +85,7 @@ Não é preciso rodar nenhum outro comando depois: o próximo link clicado já a
 | Trocar navegador ou perfis | **Configurar…** | `Ctrl+,` |
 | Cancelar | **Cancelar** ou fechar | `Esc` |
 
-A janela mostra o domínio em destaque e o endereço completo (passe o mouse para ver o endereço inteiro).
+A janela mostra o domínio em destaque e o endereço completo (passe o mouse para ver o endereço inteiro). As teclas numéricas sempre funcionam; os atalhos por letra são as iniciais dos nomes dos perfis, então em japonês, chinês e coreano só valem `1` e `2`.
 
 Chamado sem link (ícone "navegador padrão" da barra de tarefas, item do menu ou outro programa pedindo "abrir o navegador"), o app abre o navegador configurado direto, sem o seletor.
 
@@ -106,13 +108,14 @@ browser_executable = "/usr/bin/microsoft-edge-stable"
 user_data_dir = "/home/usuario/.config/microsoft-edge"
 on_cancel = "nothing"
 remember_domains = false
+language = "auto"
 
 [profiles.personal]
-label = "Pessoal"
+label = ""
 directory = "Profile 1"
 
 [profiles.work]
-label = "Trabalho"
+label = "Empresa"
 directory = "Default"
 ```
 
@@ -123,10 +126,29 @@ directory = "Default"
 | `user_data_dir` | Diretório de dados original do navegador. É usado só para listar os perfis; **nunca** é passado como `--user-data-dir`. |
 | `on_cancel` | `nothing` (não abre), `personal` ou `work`. |
 | `remember_domains` | Reservado para a futura opção de memorizar a escolha por domínio. Hoje não tem efeito. |
-| `profiles.*.label` | Nome exibido no botão. |
+| `language` | `auto` (segue o sistema) ou um de `en`, `pt`, `es`, `ja`, `zh`, `ko`, `ru`. |
+| `profiles.*.label` | Nome exibido no botão. Vazio significa o nome padrão traduzido (Pessoal/Trabalho no idioma atual); um nome personalizado é mantido em qualquer idioma. |
 | `profiles.*.directory` | Pasta do perfil dentro de `user_data_dir` (`Default`, `Profile 1`, …). |
 
 Os perfis são lidos do arquivo `Local State` do navegador (nome, e-mail e pasta). Esse arquivo é apenas lido; nenhum dado de perfil é alterado.
+
+## Idiomas
+
+O idioma vem do sistema, na mesma ordem que o gettext usa: `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`. Se nenhum deles for um idioma suportado, o app usa **inglês**.
+
+| Código | Idioma |
+|---|---|
+| `en` | English |
+| `pt` | Português (Brasil) |
+| `es` | Español |
+| `ja` | 日本語 |
+| `zh` | 简体中文 (sistemas em chinês tradicional também recebem o simplificado) |
+| `ko` | 한국어 |
+| `ru` | Русский |
+
+Para forçar um idioma, escolha em **Idioma** na tela de configuração ou defina `language` no `config.toml`. O instalador, a tela de configuração, a janela de seleção, as mensagens de erro e o item do menu são traduzidos. As traduções ficam em `edge_profile_picker/locales/<código>.py`. Para acrescentar um idioma, copie o `en.py`, traduza os valores (mantendo os `{placeholders}`) e inclua o código em `SUPPORTED_LANGUAGES` no `edge_profile_picker/i18n.py`. Os testes conferem se todo catálogo tem as mesmas chaves e placeholders do inglês.
+
+As traduções para espanhol, japonês, chinês, coreano e russo ainda não foram revisadas por falantes nativos; correções são bem-vindas.
 
 ## Desinstalação
 
@@ -180,6 +202,8 @@ Limitações conhecidas:
 ```
 edge_profile_picker/
   main.py               argumentos e fluxo principal
+  i18n.py               detecção de idioma e tradução
+  locales/              um catálogo de mensagens por idioma
   url_handler.py        validação das URLs
   browsers.py           catálogo e detecção dos navegadores Chromium
   profile_manager.py    leitura dos perfis no Local State (somente leitura)

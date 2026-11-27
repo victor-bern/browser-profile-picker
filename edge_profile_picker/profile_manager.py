@@ -3,6 +3,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from edge_profile_picker.i18n import translate
+
 LOCAL_STATE_FILE_NAME = "Local State"
 NUMBERED_PROFILE_PATTERN = re.compile(r"^Profile (\d+)$")
 
@@ -38,9 +40,9 @@ def read_profiles(user_data_dir: Path) -> list[BrowserProfile]:
     try:
         local_state = json.loads(local_state_path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise ProfileReadError(f"Arquivo não encontrado: {local_state_path}") from error
+        raise ProfileReadError(translate("profiles.file_missing", path=local_state_path)) from error
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ProfileReadError(f"Não foi possível ler {local_state_path}: {error}") from error
+        raise ProfileReadError(translate("profiles.read_failed", path=local_state_path, error=error)) from error
 
     profile_section = local_state.get("profile") if isinstance(local_state, dict) else None
     info_cache = profile_section.get("info_cache") if isinstance(profile_section, dict) else None

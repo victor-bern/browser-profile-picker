@@ -13,12 +13,12 @@ from edge_profile_picker.browsers import (
     browser_spec_or_default,
     user_data_dir_for,
 )
+from edge_profile_picker.i18n import AUTO_LANGUAGE, SUPPORTED_LANGUAGES, translate
 from edge_profile_picker.profile_manager import BrowserProfile
 
 ROLE_PERSONAL = "personal"
 ROLE_WORK = "work"
 ROLES = (ROLE_PERSONAL, ROLE_WORK)
-DEFAULT_ROLE_LABELS = {ROLE_PERSONAL: "Pessoal", ROLE_WORK: "Trabalho"}
 
 CANCEL_DO_NOTHING = "nothing"
 CANCEL_ACTIONS = (CANCEL_DO_NOTHING, ROLE_PERSONAL, ROLE_WORK)
@@ -50,6 +50,27 @@ PERSONAL_EMAIL_PROVIDERS = frozenset(
         "zoho",
         "tutanota",
         "yandex",
+        "mail",
+        "inbox",
+        "bk",
+        "list",
+        "rambler",
+        "qq",
+        "foxmail",
+        "163",
+        "126",
+        "yeah",
+        "sina",
+        "sohu",
+        "aliyun",
+        "naver",
+        "daum",
+        "hanmail",
+        "kakao",
+        "docomo",
+        "ezweb",
+        "softbank",
+        "nifty",
     }
 )
 
@@ -64,6 +85,21 @@ class ProfileSlot:
     directory: str
 
 
+def default_role_label(role: str) -> str:
+    return translate(f"role.{role}")
+
+
+def is_default_role_label(role: str, label: str) -> bool:
+    stripped = label.strip()
+    return not stripped or stripped in {translate(f"role.{role}", language) for language in SUPPORTED_LANGUAGES}
+
+
+def normalize_role_label(role: str, label: object) -> str:
+    if not isinstance(label, str) or is_default_role_label(role, label):
+        return ""
+    return label.strip()
+
+
 def default_user_data_dir_string() -> str:
     return str(user_data_dir_for(browser_spec_or_default(DEFAULT_BROWSER_ID)))
 
@@ -75,6 +111,7 @@ class Config:
     user_data_dir: str = field(default_factory=default_user_data_dir_string)
     on_cancel: str = CANCEL_DO_NOTHING
     remember_domains: bool = False
+    language: str = AUTO_LANGUAGE
     profiles: dict[str, ProfileSlot] = field(default_factory=dict)
 
     @property
@@ -87,6 +124,10 @@ class Config:
 
     def slot(self, role: str) -> ProfileSlot:
         return self.profiles[role]
+
+    def display_label(self, role: str) -> str:
+        slot = self.profiles.get(role)
+        return slot.label if slot and slot.label else default_role_label(role)
 
 
 def config_path(environment: dict[str, str] | None = None) -> Path:
@@ -123,8 +164,8 @@ def build_initial_config(
         browser_executable=browser_executable,
         user_data_dir=str(user_data_dir),
         profiles={
-            ROLE_PERSONAL: ProfileSlot(DEFAULT_ROLE_LABELS[ROLE_PERSONAL], personal_directory),
-            ROLE_WORK: ProfileSlot(DEFAULT_ROLE_LABELS[ROLE_WORK], work_directory),
+            ROLE_PERSONAL: ProfileSlot("", personal_directory),
+            ROLE_WORK: ProfileSlot("", work_directory),
         },
     )
 
@@ -132,23 +173,22 @@ def build_initial_config(
 def _require_string(table: dict, key: str, context: str) -> str:
     value = table.get(key)
     if not isinstance(value, str) or not value.strip():
-        raise ConfigError(f"Campo “{context}.{key}” ausente ou inválido.")
+        raise ConfigError(translate("config.field_invalid", field=f"{context}.{key}"))
     return value
 
 
 def parse_config(data: dict) -> Config:
     profiles_table = data.get("profiles")
     if not isinstance(profiles_table, dict):
-        raise ConfigError("Seção [profiles] ausente.")
+        raise ConfigError(translate("config.section_missing", section="profiles"))
 
     profiles = {}
     for role in ROLES:
         slot_table = profiles_table.get(role)
         if not isinstance(slot_table, dict):
-            raise ConfigError(f"Seção [profiles.{role}] ausente.")
-        label = slot_table.get("label")
+            raise ConfigError(translate("config.section_missing", section=f"profiles.{role}"))
         profiles[role] = ProfileSlot(
-            label=label.strip() if isinstance(label, str) and label.strip() else DEFAULT_ROLE_LABELS[role],
+            label=normalize_role_label(role, slot_table.get("label")),
             directory=_require_string(slot_table, "directory", f"profiles.{role}"),
         )
 
@@ -159,6 +199,7 @@ def parse_config(data: dict) -> Config:
     user_data_dir = data.get("user_data_dir") or str(user_data_dir_for(browser_spec_or_default(browser_id)))
     on_cancel = data.get("on_cancel", CANCEL_DO_NOTHING)
     remember_domains = data.get("remember_domains", False)
+    language = data.get("language", AUTO_LANGUAGE)
 
     return Config(
         browser=browser_id,
@@ -166,6 +207,7 @@ def parse_config(data: dict) -> Config:
         user_data_dir=user_data_dir if isinstance(user_data_dir, str) else default_user_data_dir_string(),
         on_cancel=on_cancel if on_cancel in CANCEL_ACTIONS else CANCEL_DO_NOTHING,
         remember_domains=remember_domains if isinstance(remember_domains, bool) else False,
+        language=language if language in SUPPORTED_LANGUAGES else AUTO_LANGUAGE,
         profiles=profiles,
     )
 
@@ -177,12 +219,12 @@ def load_config(path: Path | None = None) -> Config | None:
     except FileNotFoundError:
         return None
     except OSError as error:
-        raise ConfigError(f"Não foi possível ler {path}: {error}") from error
+        raise ConfigError(translate("config.read_failed", path=path, error=error)) from error
 
     try:
         data = tomllib.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        raise ConfigError(f"Arquivo de configuração inválido ({path}): {error}") from error
+        raise ConfigError(translate("config.file_invalid", path=path, error=error)) from error
 
     return parse_config(data)
 
@@ -202,6 +244,7 @@ def serialize_config(config: Config) -> str:
         f"user_data_dir = {_toml_string(config.user_data_dir)}",
         f"on_cancel = {_toml_string(config.on_cancel)}",
         f"remember_domains = {_toml_bool(config.remember_domains)}",
+        f"language = {_toml_string(config.language)}",
     ]
     for role in ROLES:
         slot = config.profiles[role]

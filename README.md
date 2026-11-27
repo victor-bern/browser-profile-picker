@@ -4,7 +4,9 @@
 
 A profile picker for Chromium-based browsers (Microsoft Edge, Google Chrome, Chromium, Brave, Vivaldi, Thorium) on Linux/KDE Plasma. It registers itself as the default handler for `http` and `https` links. When you click a link in any application, a small window asks whether to open it in your **Personal** or **Work** profile, and the link opens in that profile. Windows that are already open are left alone.
 
-The project started as an Edge-only picker, so the Python package and the installed files are still named `edge-profile-picker`. The user interface and the installer prompts are in Brazilian Portuguese (Pessoal = Personal, Trabalho = Work).
+The interface and the installer are available in English, Portuguese (Brazil), Spanish, Japanese, Chinese (Simplified), Korean and Russian (see [Languages](#languages)).
+
+The project started as an Edge-only picker, so the Python package and the installed files are still named `edge-profile-picker`.
 
 ## Requirements
 
@@ -44,18 +46,18 @@ The installer:
 2. Looks for installed Chromium-based browsers. If there are none, it says so (and mentions Firefox if that is all it finds) and changes nothing.
 3. Shows which applications currently handle `http`/`https` and asks for confirmation before changing anything.
 4. If more than one browser is installed, asks which one to use. The suggestion (press Enter to accept) is your current default browser.
-5. Lists the profiles of the chosen browser and asks which one is **Personal** (Pessoal) and which one is **Work** (Trabalho). The suggestion comes from the e-mail address: a personal provider (Gmail, Outlook/Hotmail, iCloud, Yahoo, Proton, UOL, BOL…) suggests Personal, a company domain suggests Work. If the e-mails don't settle it, the folder order is used (`Default` first).
+5. Lists the profiles of the chosen browser and asks which one is **Personal** and which one is **Work**. The suggestion comes from the e-mail address: a personal provider (Gmail, Outlook/Hotmail, iCloud, Yahoo, Proton, UOL, BOL…) suggests Personal, a company domain suggests Work. If the e-mails don't settle it, the folder order is used (`Default` first).
 
    ```
-   Navegadores baseados em Chromium encontrados:
+   Chromium-based browsers found:
      1) Microsoft Edge (/usr/bin/microsoft-edge-stable)
      2) Brave (/usr/bin/brave)
-   Qual navegador usar? [1]
-   Perfis do Microsoft Edge encontrados:
-     1) Perfil 1 — maria@empresa.com.br (Default)
-     2) Perfil 2 — maria.silva@hotmail.com (Profile 1)
-   Qual destes é o perfil Pessoal? [2]
-   Qual destes é o perfil Trabalho? [1]
+   Which browser should be used? [1]
+   Microsoft Edge profiles found:
+     1) Profile 1 — jane@company.com (Default)
+     2) Profile 2 — jane.doe@gmail.com (Profile 1)
+   Which of these is the Personal profile? [2]
+   Which of these is the Work profile? [1]
    ```
 
    If the browser doesn't have two profiles yet, the installer tells you to create them and run `./install.sh --reconfigure` afterwards.
@@ -77,13 +79,13 @@ Nothing else needs to be run afterwards: the next link you click opens the picke
 
 | Action | Mouse | Keyboard |
 |---|---|---|
-| Open in the Personal profile | **Pessoal** button | `1` or `P` |
-| Open in the Work profile | **Trabalho** button | `2` or `T` |
+| Open in the Personal profile | **Personal** button | `1` or `P` |
+| Open in the Work profile | **Work** button | `2` or `W` |
 | Switch button / confirm | — | `←` `→` / `Enter` |
-| Change browser or profiles | **Configurar…** | `Ctrl+,` |
-| Cancel | **Cancelar** or close | `Esc` |
+| Change browser or profiles | **Settings…** | `Ctrl+,` |
+| Cancel | **Cancel** or close | `Esc` |
 
-The window shows the domain in large type and the full address below it (hover to see all of it).
+The window shows the domain in large type and the full address below it (hover to see all of it). The number keys always work; the letter shortcuts are the initials of the profile names, so in Japanese, Chinese and Korean only `1` and `2` are available.
 
 When it is started without a link (the "default browser" icon in the task manager, the menu entry, or another program asking to "open the browser"), it opens the configured browser directly, without the picker.
 
@@ -91,12 +93,12 @@ When it is started without a link (the "default browser" icon in the task manage
 
 To change the browser or which profile is Personal and which is Work:
 
-- click **Configurar…** in the picker window (after saving, it comes back with the same link and the new settings);
-- in the Plasma menu, right-click **Seletor de Perfil do Navegador → Configurar perfis**;
+- click **Settings…** in the picker window (after saving, it comes back with the same link and the new settings);
+- in the Plasma menu, right-click **Browser Profile Picker → Configure profiles**;
 - run `edge-profile-picker --settings`;
 - or run `./install.sh --reconfigure` in a terminal.
 
-In the settings window, changing the **Navegador** (browser) fills in the executable and the data directory and reloads the profile list.
+In the settings window, changing the **Browser** fills in the executable and the data directory and reloads the profile list.
 
 File `~/.config/edge-profile-picker/config.toml`:
 
@@ -106,13 +108,14 @@ browser_executable = "/usr/bin/microsoft-edge-stable"
 user_data_dir = "/home/user/.config/microsoft-edge"
 on_cancel = "nothing"
 remember_domains = false
+language = "auto"
 
 [profiles.personal]
-label = "Pessoal"
+label = ""
 directory = "Profile 1"
 
 [profiles.work]
-label = "Trabalho"
+label = "Company"
 directory = "Default"
 ```
 
@@ -123,10 +126,29 @@ directory = "Default"
 | `user_data_dir` | The browser's original data directory. Used only to list profiles; it is **never** passed as `--user-data-dir`. |
 | `on_cancel` | `nothing` (don't open), `personal` or `work`. |
 | `remember_domains` | Reserved for a future "remember per domain" option. Has no effect yet. |
-| `profiles.*.label` | Text shown on the button. |
+| `language` | `auto` (follow the system) or one of `en`, `pt`, `es`, `ja`, `zh`, `ko`, `ru`. |
+| `profiles.*.label` | Text shown on the button. Empty means the translated default (Personal/Work in the current language); a custom name is kept in every language. |
 | `profiles.*.directory` | Profile folder inside `user_data_dir` (`Default`, `Profile 1`, …). |
 
 Profiles (name, e-mail and folder) are read from the browser's `Local State` file. That file is only read; no profile data is ever modified.
+
+## Languages
+
+The language is taken from the system, in the same order gettext uses: `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`. If none of them is one of the supported languages, the app uses **English**.
+
+| Code | Language |
+|---|---|
+| `en` | English |
+| `pt` | Português (Brasil) |
+| `es` | Español |
+| `ja` | 日本語 |
+| `zh` | 简体中文 (Traditional Chinese locales also get Simplified Chinese) |
+| `ko` | 한국어 |
+| `ru` | Русский |
+
+To force a language, pick it under **Language** in the settings window, or set `language` in `config.toml`. The installer, the settings window, the picker, the error messages and the menu entry are all translated. Translations live in `edge_profile_picker/locales/<code>.py`; to add a language, copy `en.py`, translate the values (keep the `{placeholders}`) and add the code to `SUPPORTED_LANGUAGES` in `edge_profile_picker/i18n.py`. The tests check that every catalog has the same keys and placeholders as English.
+
+The Spanish, Japanese, Chinese, Korean and Russian translations have not been reviewed by native speakers yet; corrections are welcome.
 
 ## Uninstalling
 
@@ -180,6 +202,8 @@ Known limitations:
 ```
 edge_profile_picker/
   main.py               arguments and main flow
+  i18n.py               language detection and translation
+  locales/              one message catalog per language
   url_handler.py        URL validation
   browsers.py           catalog and detection of Chromium-based browsers
   profile_manager.py    reads profiles from Local State (read-only)

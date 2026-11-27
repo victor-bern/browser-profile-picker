@@ -8,8 +8,9 @@ from pathlib import Path
 from unittest import mock
 
 from edge_profile_picker import installer
+from tests.language import use_language
 from edge_profile_picker.browsers import InstalledBrowser, browser_spec
-from edge_profile_picker.config_manager import ROLE_PERSONAL, ROLE_WORK, load_config
+from edge_profile_picker.config_manager import ROLE_PERSONAL, ROLE_WORK, load_config, save_config
 from edge_profile_picker.installer import (
     DESKTOP_FILE_NAME,
     KDE_BROWSER_KEY,
@@ -49,6 +50,7 @@ class FakeDesktop:
 
 class InstallerTestCase(unittest.TestCase):
     def setUp(self):
+        use_language(self, "pt")
         self.temporary_directory = tempfile.TemporaryDirectory()
         home = Path(self.temporary_directory.name)
         self.paths = InstallPaths.from_environment({"HOME": str(home)})
@@ -95,6 +97,11 @@ class InstallerTestCase(unittest.TestCase):
         config = load_config(self.paths.config_file)
         return config.profiles[ROLE_PERSONAL].directory, config.profiles[ROLE_WORK].directory
 
+    def rename_profile(self, role: str, label: str) -> None:
+        config = load_config(self.paths.config_file)
+        config.profiles[role].label = label
+        save_config(config, self.paths.config_file)
+
     def run_install(self, desktop: FakeDesktop, confirm=lambda question: True) -> int:
         return install(self.paths, PACKAGE_DIR, runner=desktop, confirm=confirm, output=self.messages.append,
                        python_executable=sys.executable)
@@ -131,7 +138,7 @@ class InstallTests(InstallerTestCase):
     def test_reinstall_keeps_original_backup_and_config(self):
         desktop = FakeDesktop(http="firefox.desktop", https="firefox.desktop")
         self.run_install(desktop)
-        self.paths.config_file.write_text(self.paths.config_file.read_text().replace('"Pessoal"', '"Casa"'))
+        self.rename_profile(ROLE_PERSONAL, "Casa")
         self.run_install(desktop)
 
         backup = json.loads(self.paths.backup_file.read_text())
@@ -175,7 +182,7 @@ class ProfileRoleQuestionTests(InstallerTestCase):
 
     def test_reconfigure_changes_profiles_and_keeps_labels(self):
         self.install_answering(["2", "1"])
-        self.paths.config_file.write_text(self.paths.config_file.read_text().replace('"Pessoal"', '"Casa"'))
+        self.rename_profile(ROLE_PERSONAL, "Casa")
         questions = self.install_answering(["1", "2"], reconfigure=True)
         self.assertEqual(questions[0], ("Qual destes é o perfil Casa?", "2"))
         self.assertEqual(self.mapping(), ("Default", "Profile 1"))
@@ -220,7 +227,7 @@ class BrowserChoiceTests(InstallerTestCase):
 
     def test_reconfigure_switches_browser_and_keeps_labels(self):
         self.install_answering(["1", "", ""])
-        self.paths.config_file.write_text(self.paths.config_file.read_text().replace('"Trabalho"', '"Firma"'))
+        self.rename_profile(ROLE_WORK, "Firma")
         questions = self.install_answering(["2", "2", "1"], reconfigure=True)
         self.assertEqual(questions[0], ("Qual navegador usar?", "1"))
         self.assertEqual(questions[1], ("Qual destes é o perfil Pessoal?", "1"))

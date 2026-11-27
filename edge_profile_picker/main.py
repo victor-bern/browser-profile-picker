@@ -2,7 +2,7 @@ import argparse
 import sys
 from collections.abc import Callable
 
-from edge_profile_picker import APP_ID, APP_NAME, __version__
+from edge_profile_picker import APP_ID, __version__
 from edge_profile_picker.browser_launcher import LaunchError, launch_browser, launch_in_profile
 from edge_profile_picker.browsers import (
     DEFAULT_BROWSER_ID,
@@ -23,6 +23,7 @@ from edge_profile_picker.config_manager import (
     load_config,
     save_config,
 )
+from edge_profile_picker.i18n import resolve_language, set_language, translate
 from edge_profile_picker.profile_manager import BrowserProfile, ProfileReadError, read_profiles
 from edge_profile_picker.ui import PickerResult
 from edge_profile_picker.url_handler import InvalidUrlError, TargetUrl, parse_target_url
@@ -40,10 +41,10 @@ ROLE_ICON_NAMES = {
 
 def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog=APP_ID, description=f"{APP_NAME}: escolha o perfil do navegador para cada link."
+        prog=APP_ID, description=translate("main.description", app=translate("app.name"))
     )
-    parser.add_argument("url", nargs="?", help="endereço http:// ou https:// a abrir")
-    parser.add_argument("--settings", action="store_true", help="abrir a tela de configuração")
+    parser.add_argument("url", nargs="?", help=translate("main.argument_url"))
+    parser.add_argument("--settings", action="store_true", help=translate("main.argument_settings"))
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser.parse_args(argv)
 
@@ -91,16 +92,34 @@ def build_default_config() -> Config:
     return build_initial_config(profiles, spec.browser_id, executable, user_data_dir)
 
 
+LAST_ALPHABETIC_KEY_CODE_POINT = 0x052F
+
+
+def is_single_key_letter(character: str) -> bool:
+    return len(character) == 1 and character.isalpha() and ord(character) <= LAST_ALPHABETIC_KEY_CODE_POINT
+
+
 def shortcut_keys_for_labels(labels: list[str]) -> list[tuple[str, ...]]:
     initials = [label[:1].upper() for label in labels]
     return [
-        (initial,) if initial.isalpha() and initials.count(initial) == 1 else ()
+        (initial,) if is_single_key_letter(initial) and initials.count(initial) == 1 else ()
         for initial in initials
     ]
 
 
 def browser_not_found_message(spec: BrowserSpec) -> str:
-    return f"O {spec.name} não foi encontrado. Abra a configuração e escolha o navegador."
+    return translate("main.browser_not_found", browser=spec.name)
+
+
+def apply_language(config: Config | None) -> None:
+    set_language(resolve_language(config.language if config else None))
+
+
+def load_config_with_error() -> tuple[Config | None, str | None]:
+    try:
+        return load_config(), None
+    except ConfigError as error:
+        return None, str(error)
 
 
 def create_application():
@@ -108,7 +127,7 @@ def create_application():
 
     application = QApplication(sys.argv[:1])
     application.setApplicationName(APP_ID)
-    application.setApplicationDisplayName(APP_NAME)
+    application.setApplicationDisplayName(translate("app.name"))
     application.setDesktopFileName(APP_ID)
     return application
 
@@ -116,13 +135,13 @@ def create_application():
 def show_error(message: str) -> None:
     from PyQt6.QtWidgets import QMessageBox
 
-    QMessageBox.critical(None, APP_NAME, message)
+    QMessageBox.critical(None, translate("app.name"), message)
 
 
 def show_warning(message: str) -> None:
     from PyQt6.QtWidgets import QMessageBox
 
-    QMessageBox.warning(None, APP_NAME, message)
+    QMessageBox.warning(None, translate("app.name"), message)
 
 
 def run_settings(config: Config) -> Config | None:
@@ -134,8 +153,9 @@ def run_settings(config: Config) -> Config | None:
     try:
         save_config(updated)
     except OSError as error:
-        show_error(f"Não foi possível salvar a configuração: {error}")
+        show_error(translate("main.save_failed", error=error))
         return None
+    apply_language(updated)
     return updated
 
 
@@ -144,15 +164,16 @@ def run_picker(target: TargetUrl, config: Config) -> PickerResult:
 
     profiles_by_directory = {profile.directory: profile for profile in read_profiles_safely(config)}
     slots = [config.slot(role) for role in ROLES]
-    shortcuts = shortcut_keys_for_labels([slot.label for slot in slots])
+    labels = [config.display_label(role) for role in ROLES]
+    shortcuts = shortcut_keys_for_labels(labels)
     options = []
-    for role, slot, shortcut_keys in zip(ROLES, slots, shortcuts):
+    for role, slot, label, shortcut_keys in zip(ROLES, slots, labels, shortcuts):
         profile = profiles_by_directory.get(slot.directory)
-        detail = (profile.email or profile.name) if profile else f"{slot.directory} (não encontrado)"
+        detail = (profile.email or profile.name) if profile else translate("settings.not_found", name=slot.directory)
         options.append(
             PickerOption(
                 role=role,
-                label=slot.label,
+                label=label,
                 detail=detail,
                 icon_names=ROLE_ICON_NAMES[role],
                 shortcut_keys=shortcut_keys,
@@ -175,15 +196,7 @@ def open_in_profile(target: TargetUrl, role: str, config: Config) -> int:
     return EXIT_OK
 
 
-def load_config_quietly() -> Config | None:
-    try:
-        return load_config()
-    except ConfigError:
-        return None
-
-
-def open_browser_without_url() -> int:
-    config = load_config_quietly()
+def open_browser_without_url(config: Config | None) -> int:
     spec = config.browser_spec if config else browser_spec_or_default(DEFAULT_BROWSER_ID)
     executable = resolve_browser_executable(config.browser_executable if config else "", spec)
     if not executable:
@@ -200,10 +213,12 @@ def open_browser_without_url() -> int:
 
 
 def run(argv: list[str] | None = None) -> int:
+    config, config_error = load_config_with_error()
+    apply_language(config)
     arguments = parse_arguments(sys.argv[1:] if argv is None else argv)
 
     if not arguments.url and not arguments.settings:
-        return open_browser_without_url()
+        return open_browser_without_url(config)
 
     target = None
     invalid_url_message = None
@@ -211,7 +226,7 @@ def run(argv: list[str] | None = None) -> int:
         try:
             target = parse_target_url(arguments.url)
         except InvalidUrlError as error:
-            invalid_url_message = f"O link não pode ser aberto: {error}\n\n{arguments.url}"
+            invalid_url_message = translate("main.invalid_link", error=error, url=arguments.url)
 
     application = create_application()
 
@@ -219,11 +234,8 @@ def run(argv: list[str] | None = None) -> int:
         show_warning(invalid_url_message)
         return EXIT_INVALID_URL
 
-    try:
-        config = load_config()
-    except ConfigError as error:
-        show_warning(f"{error}\n\nRevise a configuração.")
-        config = None
+    if config_error:
+        show_warning(translate("main.review_settings", error=config_error))
 
     if config is None or target is None:
         config = run_settings(config or build_default_config())

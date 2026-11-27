@@ -18,6 +18,7 @@ from edge_profile_picker.config_manager import (
     serialize_config,
 )
 from edge_profile_picker.profile_manager import BrowserProfile
+from tests.language import use_language
 
 
 def sample_config() -> Config:
@@ -28,7 +29,7 @@ def sample_config() -> Config:
         on_cancel=ROLE_WORK,
         remember_domains=False,
         profiles={
-            ROLE_PERSONAL: ProfileSlot("Pessoal", "Default"),
+            ROLE_PERSONAL: ProfileSlot("Casa", "Default"),
             ROLE_WORK: ProfileSlot('Trabalho "Empresa" \\ ç', "Profile 1"),
         },
     )
@@ -70,6 +71,9 @@ class ConfigRoundTripTests(unittest.TestCase):
 
 
 class ParseConfigTests(unittest.TestCase):
+    def setUp(self):
+        use_language(self, "pt")
+
     def base_data(self) -> dict:
         return {
             "profiles": {
@@ -104,7 +108,23 @@ class ParseConfigTests(unittest.TestCase):
     def test_empty_label_uses_default(self):
         data = self.base_data()
         data["profiles"]["work"]["label"] = "   "
-        self.assertEqual(parse_config(data).profiles[ROLE_WORK].label, "Trabalho")
+        config = parse_config(data)
+        self.assertEqual(config.profiles[ROLE_WORK].label, "")
+        self.assertEqual(config.display_label(ROLE_WORK), "Trabalho")
+
+    def test_default_label_in_any_language_is_stored_as_automatic(self):
+        for label in ("Pessoal", "Personal", "個人", "Личный"):
+            with self.subTest(label=label):
+                data = self.base_data()
+                data["profiles"]["personal"]["label"] = label
+                self.assertEqual(parse_config(data).profiles[ROLE_PERSONAL].label, "")
+
+    def test_custom_label_is_kept(self):
+        data = self.base_data()
+        data["profiles"]["work"]["label"] = "  Firma  "
+        config = parse_config(data)
+        self.assertEqual(config.profiles[ROLE_WORK].label, "Firma")
+        self.assertEqual(config.display_label(ROLE_WORK), "Firma")
 
     def test_missing_profile_section_raises(self):
         data = self.base_data()

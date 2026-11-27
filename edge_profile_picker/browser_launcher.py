@@ -2,6 +2,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from edge_profile_picker.i18n import translate
 from edge_profile_picker.profile_manager import profile_directory_exists
 
 
@@ -22,8 +23,11 @@ def launch_in_profile(
 ) -> None:
     if not profile_directory_exists(user_data_dir, profile_directory):
         raise LaunchError(
-            f"O perfil “{profile_directory}” não existe em {Path(user_data_dir).expanduser()}. "
-            "Ajuste a configuração para não criar um perfil novo por engano."
+            translate(
+                "launch.profile_missing",
+                directory=profile_directory,
+                user_data_dir=Path(user_data_dir).expanduser(),
+            )
         )
 
     spawn_detached(build_launch_command(executable, profile_directory, url), popen)
@@ -44,4 +48,4 @@ def spawn_detached(command: list[str], popen: Callable[..., object] = subprocess
             start_new_session=True,
         )
     except OSError as error:
-        raise LaunchError(f"Não foi possível executar {command[0]}: {error}") from error
+        raise LaunchError(translate("launch.failed", command=command[0], error=error)) from error

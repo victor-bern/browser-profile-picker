@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from edge_profile_picker.i18n import translate
 from edge_profile_picker.ui import PickerResult
 from edge_profile_picker.url_handler import TargetUrl
 
@@ -59,7 +60,7 @@ class ProfilePickerDialog(QDialog):
         self.configure_requested = False
         self._profile_buttons: list[QPushButton] = []
 
-        self.setWindowTitle(f"Abrir link no {browser_name}")
+        self.setWindowTitle(translate("picker.window_title", browser=browser_name))
         self.setWindowIcon(_theme_icon((browser_icon_name, "web-browser")))
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         self.setSizeGripEnabled(False)
@@ -68,7 +69,7 @@ class ProfilePickerDialog(QDialog):
         layout.setContentsMargins(18, 16, 18, 14)
         layout.setSpacing(10)
 
-        layout.addWidget(_secondary_text_label("Abrir este link em qual perfil?"))
+        layout.addWidget(_secondary_text_label(translate("picker.question")))
 
         host_label = QLabel(target.display_host)
         host_font = QFont(host_label.font())
@@ -95,15 +96,15 @@ class ProfilePickerDialog(QDialog):
 
         footer = QHBoxLayout()
         hint = " · ".join(f"{index + 1} {option.label}" for index, option in enumerate(options))
-        footer.addWidget(_secondary_text_label(f"{hint} · Esc cancela"))
+        footer.addWidget(_secondary_text_label(f"{hint} · {translate('picker.escape_hint')}"))
         footer.addStretch(1)
-        configure_button = QPushButton(_theme_icon(("configure", "preferences-system")), "Configurar…")
+        configure_button = QPushButton(_theme_icon(("configure", "preferences-system")), translate("picker.configure"))
         configure_button.setAutoDefault(False)
-        configure_button.setToolTip("Escolher o navegador e qual perfil é Pessoal e qual é Trabalho (Ctrl+,)")
+        configure_button.setToolTip(translate("picker.configure_tooltip"))
         configure_button.clicked.connect(self._request_configure)
         QShortcut(QKeySequence("Ctrl+,"), self).activated.connect(self._request_configure)
         footer.addWidget(configure_button)
-        cancel_button = QPushButton(_theme_icon(("dialog-cancel",)), "Cancelar")
+        cancel_button = QPushButton(_theme_icon(("dialog-cancel",)), translate("picker.cancel"))
         cancel_button.setAutoDefault(False)
         cancel_button.clicked.connect(self.reject)
         footer.addWidget(cancel_button)
@@ -122,7 +123,7 @@ class ProfilePickerDialog(QDialog):
         button.setMinimumHeight(PROFILE_BUTTON_HEIGHT)
         button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         button.setAutoDefault(True)
-        button.setToolTip(f"Atalho: {position}")
+        button.setToolTip(translate("picker.shortcut_tooltip", keys=", ".join((str(position), *option.shortcut_keys))))
         button_font = QFont(button.font())
         button_font.setPointSizeF(button_font.pointSizeF() * 1.1)
         button.setFont(button_font)
