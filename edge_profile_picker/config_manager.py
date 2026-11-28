@@ -111,6 +111,7 @@ class Config:
     user_data_dir: str = field(default_factory=default_user_data_dir_string)
     on_cancel: str = CANCEL_DO_NOTHING
     remember_domains: bool = False
+    open_in_only_open_profile: bool = False
     language: str = AUTO_LANGUAGE
     profiles: dict[str, ProfileSlot] = field(default_factory=dict)
 
@@ -199,6 +200,7 @@ def parse_config(data: dict) -> Config:
     user_data_dir = data.get("user_data_dir") or str(user_data_dir_for(browser_spec_or_default(browser_id)))
     on_cancel = data.get("on_cancel", CANCEL_DO_NOTHING)
     remember_domains = data.get("remember_domains", False)
+    open_in_only_open_profile = data.get("open_in_only_open_profile", False)
     language = data.get("language", AUTO_LANGUAGE)
 
     return Config(
@@ -207,6 +209,7 @@ def parse_config(data: dict) -> Config:
         user_data_dir=user_data_dir if isinstance(user_data_dir, str) else default_user_data_dir_string(),
         on_cancel=on_cancel if on_cancel in CANCEL_ACTIONS else CANCEL_DO_NOTHING,
         remember_domains=remember_domains if isinstance(remember_domains, bool) else False,
+        open_in_only_open_profile=open_in_only_open_profile if isinstance(open_in_only_open_profile, bool) else False,
         language=language if language in SUPPORTED_LANGUAGES else AUTO_LANGUAGE,
         profiles=profiles,
     )
@@ -244,6 +247,7 @@ def serialize_config(config: Config) -> str:
         f"user_data_dir = {_toml_string(config.user_data_dir)}",
         f"on_cancel = {_toml_string(config.on_cancel)}",
         f"remember_domains = {_toml_bool(config.remember_domains)}",
+        f"open_in_only_open_profile = {_toml_bool(config.open_in_only_open_profile)}",
         f"language = {_toml_string(config.language)}",
     ]
     for role in ROLES:

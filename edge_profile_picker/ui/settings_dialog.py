@@ -2,6 +2,7 @@ from pathlib import Path
 
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -127,6 +128,11 @@ class SettingsDialog(QDialog):
         self.cancel_combo.setCurrentIndex(cancel_index if cancel_index >= 0 else 0)
         behavior_form.addRow(translate("settings.on_cancel"), self.cancel_combo)
 
+        self.only_open_profile_check = QCheckBox(translate("settings.only_open_profile"))
+        self.only_open_profile_check.setToolTip(translate("settings.only_open_profile_tooltip"))
+        self.only_open_profile_check.setChecked(config.open_in_only_open_profile)
+        behavior_form.addRow("", self.only_open_profile_check)
+
         self.language_combo = QComboBox()
         self.language_combo.addItem(translate("settings.language_automatic"), AUTO_LANGUAGE)
         for language in SUPPORTED_LANGUAGES:
@@ -223,6 +229,7 @@ class SettingsDialog(QDialog):
             user_data_dir=self.user_data_edit.text().strip(),
             on_cancel=self.cancel_combo.currentData(),
             remember_domains=self._base_config.remember_domains,
+            open_in_only_open_profile=self.only_open_profile_check.isChecked(),
             language=self.language_combo.currentData(),
             profiles={role: ProfileSlot(editor.label(), editor.directory()) for role, editor in self.role_editors.items()},
         )

@@ -87,6 +87,8 @@ Não é preciso rodar nenhum outro comando depois: o próximo link clicado já a
 
 A janela mostra o domínio em destaque e o endereço completo (passe o mouse para ver o endereço inteiro). As teclas numéricas sempre funcionam; os atalhos por letra são as iniciais dos nomes dos perfis, então em japonês, chinês e coreano só valem `1` e `2`.
 
+**Pular o seletor quando só um perfil estiver em uso:** com a opção *"Abrir o link sem perguntar quando só um dos perfis estiver com janelas abertas"* ligada na configuração, o link vai direto para o único perfil que está com janelas do navegador abertas, sem mostrar nada. Se os dois (ou nenhum) tiverem janelas, ou se o navegador não estiver rodando, o seletor aparece normalmente. Veja em [Comportamento testado](#comportamento-testado-e-limitações) como isso é detectado.
+
 Chamado sem link (ícone "navegador padrão" da barra de tarefas, item do menu ou outro programa pedindo "abrir o navegador"), o app abre o navegador configurado direto, sem o seletor.
 
 ## Configuração
@@ -108,6 +110,7 @@ browser_executable = "/usr/bin/microsoft-edge-stable"
 user_data_dir = "/home/usuario/.config/microsoft-edge"
 on_cancel = "nothing"
 remember_domains = false
+open_in_only_open_profile = false
 language = "auto"
 
 [profiles.personal]
@@ -126,6 +129,7 @@ directory = "Default"
 | `user_data_dir` | Diretório de dados original do navegador. É usado só para listar os perfis; **nunca** é passado como `--user-data-dir`. |
 | `on_cancel` | `nothing` (não abre), `personal` ou `work`. |
 | `remember_domains` | Reservado para a futura opção de memorizar a escolha por domínio. Hoje não tem efeito. |
+| `open_in_only_open_profile` | `true` abre o link direto no único perfil configurado que estiver com janelas abertas; `false` (padrão) sempre pergunta. |
 | `language` | `auto` (segue o sistema) ou um de `en`, `pt`, `es`, `ja`, `zh`, `ko`, `ru`. |
 | `profiles.*.label` | Nome exibido no botão. Vazio significa o nome padrão traduzido (Pessoal/Trabalho no idioma atual); um nome personalizado é mantido em qualquer idioma. |
 | `profiles.*.directory` | Pasta do perfil dentro de `user_data_dir` (`Default`, `Profile 1`, …). |
@@ -188,6 +192,13 @@ Comportamento do Chromium em que o app se apoia. Os dois últimos itens não for
 - Quando o perfil já tem uma janela aberta, a URL abre em **nova aba na última janela ativa desse perfil**. O Chromium não oferece como escolher uma janela específica quando o mesmo perfil tem várias janelas.
 - Quando o perfil não tem nenhuma janela aberta, o navegador abre uma janela nova desse perfil e não toca nas janelas do outro perfil.
 - Quando o navegador está fechado, o processo iniciado pelo seletor passa a ser o navegador, já no perfil escolhido. Ele continua rodando depois que o seletor fecha.
+
+Para saber quais perfis estão abertos (opção "só um dos perfis com janelas abertas"), o app usa duas coisas que o próprio navegador mantém:
+
+- `profile.last_active_profiles` no `Local State`: o Chromium inclui um perfil quando uma janela dele abre e o remove quando a última fecha.
+- `SingletonLock` no diretório de dados: um link para `<máquina>-<pid>` do navegador em execução. Se esse processo não existir, a lista acima é a da última sessão e é ignorada.
+
+Medido com o Edge 158: abrir uma janela de um perfil aparece no `Local State` em menos de meio segundo; fechar a última janela de um perfil leva cerca de 10 segundos para ser gravado (o Chromium agrupa essas gravações). Nesses 10 segundos o seletor ainda aparece, que é o lado seguro. Nada disso lê abas, histórico ou outros dados dos perfis.
 
 Limitações conhecidas:
 

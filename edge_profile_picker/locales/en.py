@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "When cancelled:",
     "settings.cancel_do_nothing": "Don't open the link",
     "settings.cancel_open_in": "Open in “{label}”",
+    "settings.only_open_profile": "Open the link without asking when only one of the profiles has open windows",
+    "settings.only_open_profile_tooltip": "Uses the browser's own record of open profiles. Right after the last window of a profile is closed, the picker may still appear for about 10 seconds.",
     "settings.language": "Language:",
     "settings.language_automatic": "Automatic (system)",
     "settings.executable_dialog": "Browser executable",

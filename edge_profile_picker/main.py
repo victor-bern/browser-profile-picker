@@ -1,6 +1,7 @@
 import argparse
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 from edge_profile_picker import APP_ID, __version__
 from edge_profile_picker.browser_launcher import LaunchError, launch_browser, launch_in_profile
@@ -24,7 +25,12 @@ from edge_profile_picker.config_manager import (
     save_config,
 )
 from edge_profile_picker.i18n import resolve_language, set_language, translate
-from edge_profile_picker.profile_manager import BrowserProfile, ProfileReadError, read_profiles
+from edge_profile_picker.profile_manager import (
+    BrowserProfile,
+    ProfileReadError,
+    open_profile_directories,
+    read_profiles,
+)
 from edge_profile_picker.ui import PickerResult
 from edge_profile_picker.url_handler import InvalidUrlError, TargetUrl, parse_target_url
 
@@ -132,15 +138,23 @@ def create_application():
     return application
 
 
+def ensure_application():
+    from PyQt6.QtWidgets import QApplication
+
+    return QApplication.instance() or create_application()
+
+
 def show_error(message: str) -> None:
     from PyQt6.QtWidgets import QMessageBox
 
+    ensure_application()
     QMessageBox.critical(None, translate("app.name"), message)
 
 
 def show_warning(message: str) -> None:
     from PyQt6.QtWidgets import QMessageBox
 
+    ensure_application()
     QMessageBox.warning(None, translate("app.name"), message)
 
 
@@ -200,16 +214,25 @@ def open_browser_without_url(config: Config | None) -> int:
     spec = config.browser_spec if config else browser_spec_or_default(DEFAULT_BROWSER_ID)
     executable = resolve_browser_executable(config.browser_executable if config else "", spec)
     if not executable:
-        create_application()
         show_error(browser_not_found_message(spec))
         return EXIT_LAUNCH_FAILED
     try:
         launch_browser(executable)
     except LaunchError as error:
-        create_application()
         show_error(str(error))
         return EXIT_LAUNCH_FAILED
     return EXIT_OK
+
+
+def single_open_role(
+    config: Config,
+    open_directories: Callable[[Path], set[str]] | None = None,
+) -> str | None:
+    if not config.open_in_only_open_profile:
+        return None
+    directories = (open_directories or open_profile_directories)(config.user_data_path)
+    open_roles = [role for role in ROLES if config.slot(role).directory in directories]
+    return open_roles[0] if len(open_roles) == 1 else None
 
 
 def run(argv: list[str] | None = None) -> int:
@@ -227,6 +250,11 @@ def run(argv: list[str] | None = None) -> int:
             target = parse_target_url(arguments.url)
         except InvalidUrlError as error:
             invalid_url_message = translate("main.invalid_link", error=error, url=arguments.url)
+
+    if target is not None and config is not None:
+        only_open_role = single_open_role(config)
+        if only_open_role is not None:
+            return open_in_profile(target, only_open_role, config)
 
     application = create_application()
 

@@ -99,6 +99,42 @@ class LaunchWithoutUrlTests(unittest.TestCase):
         launch_browser.assert_called_once()
 
 
+class SingleOpenProfileTests(unittest.TestCase):
+    def config(self, enabled: bool = True) -> Config:
+        config = make_config("Default", "Profile 1")
+        config.open_in_only_open_profile = enabled
+        return config
+
+    def test_returns_the_only_open_configured_profile(self):
+        self.assertEqual(main.single_open_role(self.config(), lambda path: {"Profile 1"}), ROLE_WORK)
+        self.assertEqual(main.single_open_role(self.config(), lambda path: {"Default", "Profile 7"}), ROLE_PERSONAL)
+
+    def test_asks_when_both_or_none_are_open(self):
+        self.assertIsNone(main.single_open_role(self.config(), lambda path: {"Default", "Profile 1"}))
+        self.assertIsNone(main.single_open_role(self.config(), lambda path: set()))
+        self.assertIsNone(main.single_open_role(self.config(), lambda path: {"Profile 7"}))
+
+    def test_disabled_option_never_skips_the_picker(self):
+        def fail(path):
+            raise AssertionError("open profiles must not be read when the option is off")
+
+        self.assertIsNone(main.single_open_role(self.config(enabled=False), fail))
+
+    def test_run_opens_link_directly_without_any_window(self):
+        config = self.config()
+        with mock.patch.object(main, "load_config", return_value=config), \
+                mock.patch.object(main, "open_profile_directories", return_value={"Profile 1"}), \
+                mock.patch.object(main, "resolve_browser_executable", return_value="/usr/bin/edge"), \
+                mock.patch.object(main, "launch_in_profile") as launch_in_profile, \
+                mock.patch.object(main, "create_application") as create_application, \
+                mock.patch.object(main, "run_picker") as run_picker:
+            exit_code = main.run(["--", "https://example.com/"])
+        self.assertEqual(exit_code, main.EXIT_OK)
+        self.assertFalse(create_application.called)
+        self.assertFalse(run_picker.called)
+        launch_in_profile.assert_called_once_with("/usr/bin/edge", config.user_data_path, "Profile 1", "https://example.com/")
+
+
 class ResolveRoleTests(unittest.TestCase):
     def test_selected_role_wins(self):
         self.assertEqual(resolve_role(ROLE_WORK, ROLE_PERSONAL), ROLE_WORK)

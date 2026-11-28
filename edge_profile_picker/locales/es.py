@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "Al cancelar:",
     "settings.cancel_do_nothing": "No abrir el enlace",
     "settings.cancel_open_in": "Abrir en «{label}»",
+    "settings.only_open_profile": "Abrir el enlace sin preguntar cuando solo uno de los perfiles tenga ventanas abiertas",
+    "settings.only_open_profile_tooltip": "Usa el registro de perfiles abiertos del propio navegador. Justo después de cerrar la última ventana de un perfil, el selector puede seguir apareciendo durante unos 10 segundos.",
     "settings.language": "Idioma:",
     "settings.language_automatic": "Automático (sistema)",
     "settings.executable_dialog": "Ejecutable del navegador",

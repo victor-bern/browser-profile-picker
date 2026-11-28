@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "取消时：",
     "settings.cancel_do_nothing": "不打开链接",
     "settings.cancel_open_in": "在“{label}”中打开",
+    "settings.only_open_profile": "只有一个配置文件有打开的窗口时，不询问直接在其中打开链接",
+    "settings.only_open_profile_tooltip": "使用浏览器自身记录的已打开配置文件。关闭某个配置文件的最后一个窗口后，大约 10 秒内仍可能显示选择器。",
     "settings.language": "语言：",
     "settings.language_automatic": "自动（系统）",
     "settings.executable_dialog": "浏览器可执行文件",

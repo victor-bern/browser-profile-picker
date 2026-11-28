@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "При отмене:",
     "settings.cancel_do_nothing": "Не открывать ссылку",
     "settings.cancel_open_in": "Открыть в «{label}»",
+    "settings.only_open_profile": "Открывать ссылку без вопроса, если окна открыты только у одного из профилей",
+    "settings.only_open_profile_tooltip": "Используются собственные данные браузера об открытых профилях. Сразу после закрытия последнего окна профиля окно выбора может ещё появляться около 10 секунд.",
     "settings.language": "Язык:",
     "settings.language_automatic": "Автоматически (системный)",
     "settings.executable_dialog": "Исполняемый файл браузера",

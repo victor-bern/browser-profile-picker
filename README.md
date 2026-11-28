@@ -87,6 +87,8 @@ Nothing else needs to be run afterwards: the next link you click opens the picke
 
 The window shows the domain in large type and the full address below it (hover to see all of it). The number keys always work; the letter shortcuts are the initials of the profile names, so in Japanese, Chinese and Korean only `1` and `2` are available.
 
+**Skip the picker when only one profile is in use:** with the option *"Open the link without asking when only one of the profiles has open windows"* turned on in the settings, the link goes straight to the only profile that currently has browser windows, without showing anything. If both or neither have windows, or the browser is not running, the picker appears as usual. See [Tested behavior](#tested-behavior-and-limitations) for how this is detected.
+
 When it is started without a link (the "default browser" icon in the task manager, the menu entry, or another program asking to "open the browser"), it opens the configured browser directly, without the picker.
 
 ## Configuration
@@ -108,6 +110,7 @@ browser_executable = "/usr/bin/microsoft-edge-stable"
 user_data_dir = "/home/user/.config/microsoft-edge"
 on_cancel = "nothing"
 remember_domains = false
+open_in_only_open_profile = false
 language = "auto"
 
 [profiles.personal]
@@ -126,6 +129,7 @@ directory = "Default"
 | `user_data_dir` | The browser's original data directory. Used only to list profiles; it is **never** passed as `--user-data-dir`. |
 | `on_cancel` | `nothing` (don't open), `personal` or `work`. |
 | `remember_domains` | Reserved for a future "remember per domain" option. Has no effect yet. |
+| `open_in_only_open_profile` | `true` opens the link directly in the only configured profile that has open windows; `false` (default) always asks. |
 | `language` | `auto` (follow the system) or one of `en`, `pt`, `es`, `ja`, `zh`, `ko`, `ru`. |
 | `profiles.*.label` | Text shown on the button. Empty means the translated default (Personal/Work in the current language); a custom name is kept in every language. |
 | `profiles.*.directory` | Profile folder inside `user_data_dir` (`Default`, `Profile 1`, …). |
@@ -188,6 +192,13 @@ Chromium behavior the app relies on. The last two items were not tested on this 
 - If the profile already has an open window, the URL opens in a **new tab in that profile's most recently active window**. Chromium offers no way to pick a specific window when the same profile has several.
 - If the profile has no open window, the browser opens a new window for that profile and leaves the other profile's windows alone.
 - If the browser is not running, the process started by the picker becomes the browser, already in the chosen profile. It keeps running after the picker exits.
+
+Detecting which profiles are open (for the "only one profile has open windows" option) uses two things the browser itself maintains:
+
+- `profile.last_active_profiles` in `Local State`: Chromium adds a profile when one of its windows opens and removes it when the last one closes.
+- `SingletonLock` in the data directory: a link to `<hostname>-<pid>` of the running browser. If that process is gone, the list above is the one saved at exit and is ignored.
+
+Measured with Edge 158: opening a window of a profile shows up in `Local State` in under half a second; closing the last window of a profile takes about 10 seconds to be written (Chromium batches these writes). During those 10 seconds the picker still appears, which is the safe side. Nothing here reads tabs, history or any other profile data.
 
 Known limitations:
 

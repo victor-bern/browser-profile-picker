@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "취소할 때:",
     "settings.cancel_do_nothing": "링크를 열지 않음",
     "settings.cancel_open_in": "“{label}”에서 열기",
+    "settings.only_open_profile": "창이 열린 프로필이 하나뿐이면 묻지 않고 그 프로필에서 링크 열기",
+    "settings.only_open_profile_tooltip": "브라우저가 직접 기록하는 열린 프로필 정보를 사용합니다. 프로필의 마지막 창을 닫은 직후 약 10초 동안은 선택기가 계속 표시될 수 있습니다.",
     "settings.language": "언어:",
     "settings.language_automatic": "자동 (시스템)",
     "settings.executable_dialog": "브라우저 실행 파일",

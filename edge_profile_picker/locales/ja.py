@@ -49,6 +49,8 @@ MESSAGES = {
     "settings.on_cancel": "キャンセル時:",
     "settings.cancel_do_nothing": "リンクを開かない",
     "settings.cancel_open_in": "「{label}」で開く",
+    "settings.only_open_profile": "ウィンドウが開いているプロファイルが 1 つだけのときは、確認せずにそのプロファイルで開く",
+    "settings.only_open_profile_tooltip": "ブラウザー自身が記録している「開いているプロファイル」を使います。プロファイルの最後のウィンドウを閉じた直後は、約 10 秒間は選択画面が表示されることがあります。",
     "settings.language": "言語:",
     "settings.language_automatic": "自動（システム）",
     "settings.executable_dialog": "ブラウザーの実行ファイル",

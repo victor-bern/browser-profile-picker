@@ -89,6 +89,11 @@ class ParseConfigTests(unittest.TestCase):
         self.assertEqual(config.browser_executable, "")
         self.assertEqual(config.browser, "microsoft-edge")
 
+    def test_only_open_profile_option_defaults_to_off(self):
+        self.assertFalse(parse_config(self.base_data()).open_in_only_open_profile)
+        self.assertFalse(parse_config(self.base_data() | {"open_in_only_open_profile": "yes"}).open_in_only_open_profile)
+        self.assertTrue(parse_config(self.base_data() | {"open_in_only_open_profile": True}).open_in_only_open_profile)
+
     def test_reads_legacy_edge_executable_key(self):
         data = self.base_data() | {"edge_executable": "/usr/bin/microsoft-edge-stable"}
         config = parse_config(data)
